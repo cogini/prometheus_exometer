@@ -30,6 +30,35 @@ defmodule PrometheusExometer.MixProject do
     ]
   end
 
+  defp aliases do
+    [
+      setup: ["deps.get"],
+      quality: [
+        "test",
+        "format --check-formatted",
+        # "credo",
+        "credo --mute-exit-status",
+        # mix deps.clean --unlock --unused
+        "deps.unlock --check-unused",
+        # mix deps.update
+        # "hex.outdated",
+        # "hex.audit",
+        # "deps.audit --ignore-package-names cowlib",
+        "deps.audit",
+        "dialyzer --quiet-with-result"
+      ],
+      "quality.ci": [
+        "format --check-formatted",
+        "deps.unlock --check-unused",
+        # "hex.outdated",
+        "hex.audit",
+        "deps.audit",
+        "credo",
+        "dialyzer --quiet-with-result"
+      ]
+    ]
+  end
+end
   def application do
     [
       # extra_applications: [:logger] ++ extra_applications(Mix.env())
@@ -102,31 +131,3 @@ defmodule PrometheusExometer.MixProject do
     ]
   end
 
-  defp aliases do
-    [
-      setup: ["deps.get"],
-      quality: [
-        "test",
-        "format --check-formatted",
-        # "credo",
-        "credo --mute-exit-status",
-        # mix deps.clean --unlock --unused
-        "deps.unlock --check-unused",
-        # mix deps.update
-        # "hex.outdated",
-        # "hex.audit",
-        "deps.audit",
-        "dialyzer --quiet-with-result"
-      ],
-      "quality.ci": [
-        "format --check-formatted",
-        "deps.unlock --check-unused",
-        # "hex.outdated",
-        "hex.audit",
-        "deps.audit",
-        "credo",
-        "dialyzer --quiet-with-result"
-      ]
-    ]
-  end
-end
