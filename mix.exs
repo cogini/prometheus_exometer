@@ -130,4 +130,5 @@ defmodule PrometheusExometer.MixProject do
       source_url_pattern: "#{@github}/blob/master/%{path}#L%{line}"
     ]
   end
+end
 
