@@ -58,7 +58,7 @@ defmodule PrometheusExometer.MixProject do
       ]
     ]
   end
-end
+
   def application do
     [
       # extra_applications: [:logger] ++ extra_applications(Mix.env())
