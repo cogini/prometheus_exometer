@@ -131,4 +131,3 @@ defmodule PrometheusExometer.MixProject do
     ]
   end
 end
-
