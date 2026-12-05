@@ -21,15 +21,6 @@ defmodule PrometheusExometer.MixProject do
         # ignore_warnings: "dialyzer.ignore-warnings"
       ],
       test_coverage: [tool: ExCoveralls],
-      preferred_cli_env: [
-        coveralls: :test,
-        "coveralls.detail": :test,
-        "coveralls.post": :test,
-        "coveralls.html": :test,
-        "coveralls.lcov": :test,
-        quality: :test,
-        "quality.ci": :test
-      ],
       description: description(),
       package: package(),
       source_url: @github,
@@ -46,8 +37,19 @@ defmodule PrometheusExometer.MixProject do
     ]
   end
 
-  # defp extra_applications(:test), do: []
-  # defp extra_applications(_),     do: []
+  def cli do
+    [
+      preferred_envs: [
+        coveralls: :test,
+        "coveralls.detail": :test,
+        "coveralls.post": :test,
+        "coveralls.html": :test,
+        "coveralls.lcov": :test,
+        quality: :test,
+        "quality.ci": :test
+      ]
+    ]
+  end
 
   defp elixirc_paths(:dev), do: ["lib", "test/support"]
   defp elixirc_paths(:test), do: ["lib", "test/support"]
