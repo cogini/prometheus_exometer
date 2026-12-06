@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `prometheus_exometer` is a library (no OTP application/supervisor of its own) that reads metrics registered in [Exometer](https://github.com/Feuerlabs/exometer_core) and renders them in Prometheus text exposition format. It is a mix of Elixir (`lib/`) and Erlang (`src/`, compiled automatically by Mix).
 
-Toolchain versions are pinned in `.tool-versions` (asdf/mise). CI (`.github/workflows/test.yml`) runs a matrix of Elixir 1.15–1.20 × OTP 25–29, so avoid language/stdlib features newer than Elixir 1.15.
+Toolchain versions are pinned in `.tool-versions` (asdf/mise). CI (`.github/workflows/test.yml`) runs a matrix of Elixir 1.17–1.20 × OTP 26–29, so avoid language/stdlib features newer than Elixir 1.17.
 
 ## Commands
 
