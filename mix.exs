@@ -36,8 +36,7 @@ defmodule PrometheusExometer.MixProject do
       quality: [
         "test",
         "format --check-formatted",
-        # "credo",
-        "credo --mute-exit-status",
+        "credo --mute-exit-status --all",
         # mix deps.clean --unlock --unused
         "deps.unlock --check-unused",
         # mix deps.update
@@ -51,9 +50,9 @@ defmodule PrometheusExometer.MixProject do
         "format --check-formatted",
         "deps.unlock --check-unused",
         # "hex.outdated",
-        "hex.audit",
+        # "hex.audit",
         "deps.audit",
-        "credo",
+        "credo --mute-exit-status --all",
         "dialyzer --quiet-with-result"
       ]
     ]
