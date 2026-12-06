@@ -23,6 +23,7 @@
              internal_type,
              sub_type,
              reset_time,
+             sum = 0,
              buckets = [],
              options = []}).
 
@@ -51,7 +52,6 @@ probe_init(Name, _Type, Options) ->
     lists:foreach(fun({BucketName, _Bucket}) ->
         ok = exometer:ensure(Name ++ [bucket, BucketName], counter, InternalOptions)
                   end, St#st.buckets),
-    ok = exometer:ensure(Name ++ [sum], counter, InternalOptions),
     ok = exometer:ensure(Name ++ [count], counter, InternalOptions),
 
     % SubOptions = ChildOptions ++ [{prometheus, PrometheusOptions}],
@@ -80,7 +80,6 @@ probe_setopts(_Entry, _Options, _St)  ->
 
 probe_update(Value, St) ->
     exometer:update(St#st.internal_name, Value),
-    exometer:update(St#st.name ++ [sum], round(Value)), % TODO: accept float
     exometer:update(St#st.name ++ [count], 1),
     lists:foreach(fun
                      ({BucketName, inf}) ->
@@ -93,16 +92,15 @@ probe_update(Value, St) ->
                                 ok
                         end
                   end, St#st.buckets),
-    {ok, St}.
+    {ok, St#st{sum = St#st.sum + Value}}.
 
 probe_reset(St) ->
     exometer:reset(St#st.internal_name),
-    exometer:reset(St#st.name ++ [sum]),
     exometer:reset(St#st.name ++ [count]),
     lists:foreach(fun({BucketName, _Bucket}) ->
         exometer:reset(St#st.name ++ [bucket, BucketName])
                   end, St#st.buckets),
-    {ok, St#st{reset_time = os:timestamp()}}.
+    {ok, St#st{sum = 0, reset_time = os:timestamp()}}.
 
 probe_sample(_St) ->
     {error, unsupported}.
@@ -115,9 +113,10 @@ probe_code_change(_, S, _) ->
 
 % Internal functions
 
+% Sum is kept in probe state rather than an exometer counter because
+% counters (ets:update_counter) only accept integers.
 get_single_value(St, sum) ->
-    {ok, DataPoints} = exometer:get_value(St#st.name ++ [sum]),
-    {sum, proplists:get_value(value, DataPoints)};
+    {sum, St#st.sum};
 
 get_single_value(St, count) ->
     {ok, DataPoints} = exometer:get_value(St#st.name ++ [count]),

@@ -16,6 +16,17 @@ config :exometer_core,
          prometheus: %{export_buckets: true}
        ]
      ]},
+    {[:_], :prometheus_summary,
+     [
+       module: :prometheus_exometer_summary,
+       options: [
+         time_span: 300_000,
+         truncate: false,
+         histogram_module: :exometer_slide,
+         keep_high: 100,
+         prometheus: %{}
+       ]
+     ]},
     {[:_], :histogram,
      [
        module: :exometer_histogram,
