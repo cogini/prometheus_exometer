@@ -34,14 +34,13 @@ defmodule PrometheusExometer.MixProject do
     [
       setup: ["deps.get"],
       quality: [
-        "test",
         "format --check-formatted",
         "credo --mute-exit-status --all",
         # mix deps.clean --unlock --unused
         "deps.unlock --check-unused",
         # mix deps.update
-        # "hex.outdated",
-        # "hex.audit",
+        "hex.outdated",
+        "hex.audit",
         # "deps.audit --ignore-package-names cowlib",
         "deps.audit",
         "dialyzer --quiet-with-result"
@@ -50,7 +49,8 @@ defmodule PrometheusExometer.MixProject do
         "format --check-formatted",
         "deps.unlock --check-unused",
         # "hex.outdated",
-        # "hex.audit",
+        "hex.audit",
+        # "deps.audit --ignore-package-names cowlib",
         "deps.audit",
         "credo --mute-exit-status --all",
         "dialyzer --quiet-with-result"
