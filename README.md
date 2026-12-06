@@ -1,5 +1,8 @@
 # prometheus_exometer
 
+NOTE: This library is obsolete. You should be using something like
+[PromEx](https://hex.pm/packages/prom_ex).
+
 This library adds support to [Exometer](https://github.com/Feuerlabs/exometer_core)
 to generate [Prometheus](https://prometheus.io/) metrics output. It reads the
 Exometer metrics you define and generates a report in text format.
