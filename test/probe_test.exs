@@ -128,5 +128,31 @@ defmodule PrometheusExometer.ProbeTest do
       assert data_points[:sum] == 2.0
       assert data_points[:count] == 2
     end
+
+    test "scrape output has sum and count for parent and labeled child" do
+      name = [:probe_test, :summary_scrape]
+      child = name ++ [:"kind=\"a\""]
+      :ok = :exometer.new(name, :prometheus_summary, prometheus: %{description: "test"})
+
+      for v <- [5, 50], do: :ok = :exometer.update(name, v)
+      # probe_init, which registers the template for labeled children, runs
+      # asynchronously in the probe process; a call waits for it
+      {:ok, _} = :exometer.get_value(name)
+      :ok = :exometer.update_or_create(child, 7)
+      {:ok, _} = :exometer.get_value(child)
+
+      output = IO.iodata_to_binary(PrometheusExometer.scrape())
+
+      expected = """
+      # HELP probe_test_summary_scrape test
+      # TYPE probe_test_summary_scrape summary
+      probe_test_summary_scrape_sum 55
+      probe_test_summary_scrape_count 2
+      probe_test_summary_scrape_sum{kind="a"} 7
+      probe_test_summary_scrape_count{kind="a"} 1
+      """
+
+      assert output =~ expected
+    end
   end
 end

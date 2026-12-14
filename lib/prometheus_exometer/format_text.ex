@@ -54,6 +54,7 @@ defmodule PrometheusExometer.FormatText do
 
   @value_types [
     :prometheus_histogram,
+    :prometheus_summary,
     :histogram,
     :counter,
     :prometheus_counter,
@@ -105,6 +106,15 @@ defmodule PrometheusExometer.FormatText do
       else
         []
       end,
+      format_data(name ++ [:sum], labels, convert_unit(prometheus_options, data_points[:sum])),
+      format_data(name ++ [:count], labels, data_points[:count])
+    ]
+  end
+
+  defp format_data_points(name, labels, :prometheus_summary, data_points, prometheus_options) do
+    # [sum: 0, count: 0]
+    # The probe does not calculate quantiles, so only sum and count are exported
+    [
       format_data(name ++ [:sum], labels, convert_unit(prometheus_options, data_points[:sum])),
       format_data(name ++ [:count], labels, data_points[:count])
     ]
@@ -232,6 +242,7 @@ defmodule PrometheusExometer.FormatText do
   def format_type_name(:prometheus_counter), do: "counter"
   def format_type_name(:prometheus_gauge), do: "gauge"
   def format_type_name(:prometheus_histogram), do: "histogram"
+  def format_type_name(:prometheus_summary), do: "summary"
   def format_type_name(:counter), do: "counter"
   def format_type_name(:gauge), do: "gauge"
   def format_type_name(:meter), do: "counter"
