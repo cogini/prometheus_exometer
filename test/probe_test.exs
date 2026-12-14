@@ -26,6 +26,52 @@ defmodule PrometheusExometer.ProbeTest do
       assert data_points[:sum] == 0
       assert data_points[:count] == 0
     end
+
+    test "does not create an internal histogram" do
+      name = [:probe_test, :histogram_no_internal]
+      :ok = :exometer.new(name, :prometheus_histogram, [])
+      :ok = :exometer.update(name, 7000)
+
+      # probe_init and update run asynchronously in the probe process; a call waits for them
+      {:ok, data_points} = :exometer.get_value(name)
+      assert data_points[:count] == 1
+      assert :exometer.info(name ++ [:internal]) == :undefined
+    end
+
+    test "scrape output has buckets, sum and count for parent and labeled child" do
+      name = [:probe_test, :histogram_scrape]
+      child = name ++ [:"kind=\"a\""]
+
+      :ok =
+        :exometer.new(name, :prometheus_histogram,
+          prometheus: %{description: "test", export_buckets: true, buckets: [10, 100]}
+        )
+
+      for v <- [5, 50, 500], do: :ok = :exometer.update(name, v)
+      # probe_init, which registers the template for labeled children, runs
+      # asynchronously in the probe process; a call waits for it
+      {:ok, _} = :exometer.get_value(name)
+      :ok = :exometer.update_or_create(child, 50)
+
+      output = IO.iodata_to_binary(PrometheusExometer.scrape())
+
+      expected = """
+      # HELP probe_test_histogram_scrape test
+      # TYPE probe_test_histogram_scrape histogram
+      probe_test_histogram_scrape{le="10"} 1
+      probe_test_histogram_scrape{le="100"} 2
+      probe_test_histogram_scrape{le="+Inf"} 3
+      probe_test_histogram_scrape_sum 555
+      probe_test_histogram_scrape_count 3
+      probe_test_histogram_scrape{kind="a",le="10"} 0
+      probe_test_histogram_scrape{kind="a",le="100"} 1
+      probe_test_histogram_scrape{kind="a",le="+Inf"} 1
+      probe_test_histogram_scrape_sum{kind="a"} 50
+      probe_test_histogram_scrape_count{kind="a"} 1
+      """
+
+      assert output =~ expected
+    end
   end
 
   describe "prometheus_summary" do

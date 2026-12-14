@@ -19,8 +19,6 @@
 -compile(inline).
 
 -record(st, {name,
-             internal_name,
-             internal_type,
              sub_type,
              reset_time,
              sum = 0,
@@ -34,8 +32,6 @@ behaviour()->
 probe_init(Name, _Type, Options) ->
     % logger:debug("Options: ~p ~p", [Name, Options]),
     St = process_options(#st{name = Name,
-                          internal_name = Name ++ [internal],
-                          internal_type = histogram,
                           sub_type = prometheus_histogram
                          }, Options),
     % logger:debug("St: ~p ~p", [Name, St]),
@@ -47,8 +43,8 @@ probe_init(Name, _Type, Options) ->
     ChildOptions = proplists:delete(prometheus, ChildOptions0),
 
     % logger:debug("ChildOptions: ~p ~p", [Name, ChildOptions]),
+    % Exported values come from the sum in probe state and these counters
     InternalOptions = ChildOptions ++ [{prometheus, maps:merge(PrometheusOptions, #{internal => true})}],
-    exometer:ensure(St#st.internal_name, St#st.internal_type, InternalOptions),
     lists:foreach(fun({BucketName, _Bucket}) ->
         ok = exometer:ensure(Name ++ [bucket, BucketName], counter, InternalOptions)
                   end, St#st.buckets),
@@ -79,7 +75,6 @@ probe_setopts(_Entry, _Options, _St)  ->
     ok.
 
 probe_update(Value, St) ->
-    exometer:update(St#st.internal_name, Value),
     exometer:update(St#st.name ++ [count], 1),
     lists:foreach(fun
                      ({BucketName, inf}) ->
@@ -95,7 +90,6 @@ probe_update(Value, St) ->
     {ok, St#st{sum = St#st.sum + Value}}.
 
 probe_reset(St) ->
-    exometer:reset(St#st.internal_name),
     exometer:reset(St#st.name ++ [count]),
     lists:foreach(fun({BucketName, _Bucket}) ->
         exometer:reset(St#st.name ++ [bucket, BucketName])
