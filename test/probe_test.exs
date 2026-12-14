@@ -109,5 +109,24 @@ defmodule PrometheusExometer.ProbeTest do
       assert data_points[:count] == 1
       assert :exometer.info(name ++ [:internal]) == :undefined
     end
+
+    test "labeled child is created from the parent's template" do
+      name = [:probe_test, :summary_labeled]
+      child = name ++ [:"kind=\"a\""]
+      :ok = :exometer.new(name, :prometheus_summary, [])
+
+      # probe_init, which registers the template for labeled children, runs
+      # asynchronously in the probe process; a call waits for it
+      {:ok, _} = :exometer.get_value(name)
+
+      :ok = :exometer.update_or_create(child, 0.5)
+      :ok = :exometer.update(child, 1.5)
+
+      assert :exometer.info(child, :type) == :prometheus_summary
+      assert :exometer.info(child, :module) == :prometheus_exometer_summary
+      {:ok, data_points} = :exometer.get_value(child)
+      assert data_points[:sum] == 2.0
+      assert data_points[:count] == 2
+    end
   end
 end
