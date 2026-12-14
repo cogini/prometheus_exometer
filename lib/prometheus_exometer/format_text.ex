@@ -5,9 +5,9 @@ defmodule PrometheusExometer.FormatText do
   #
   # They are internal, exported only so that they can be accessed by tests
 
-  # require Logger
-
   import PrometheusExometer.Convert
+
+  require Logger
 
   @type name :: :exometer.name()
   @type labels :: Keyword.t()
@@ -52,11 +52,49 @@ defmodule PrometheusExometer.FormatText do
     )
   end
 
-  @spec format_data(name, labels, :exometer.name(), atom, map) :: iolist
-  defp format_data(name, labels, exometer_name, :prometheus_histogram, prometheus_options) do
-    # [{sum: 0.0}, {:count, 0.0}, {50, "50}, {75, "75"}, {90, "90"}, {95, "95"}, {inf, "+Inf"}]
-    {:ok, data_points} = :exometer.get_value(exometer_name)
+  @value_types [
+    :prometheus_histogram,
+    :histogram,
+    :counter,
+    :prometheus_counter,
+    :gauge,
+    :prometheus_gauge,
+    :meter
+  ]
 
+  @spec format_data(name, labels, :exometer.name(), atom, map) :: iolist
+  defp format_data(name, labels, exometer_name, exometer_type, prometheus_options) when exometer_type in @value_types do
+    case get_value(exometer_name) do
+      {:ok, data_points} ->
+        format_data_points(name, labels, exometer_type, data_points, prometheus_options)
+
+      {:error, reason} ->
+        # Skip this metric rather than failing the whole scrape
+        Logger.warning("Skipping metric #{inspect(exometer_name)}: #{inspect(reason)}")
+        []
+    end
+  end
+
+  defp format_data(_name, _labels, _exometer_name, _exometer_type, _prometheus_options) do
+    # Logger.debug("Skipping #{inspect name} #{inspect labels} #{inspect exometer_name} #{inspect exometer_type} #{inspect prometheus_options}")
+    []
+  end
+
+  # Get the value of an Exometer entry.
+  #
+  # For probe entries (e.g. histograms), this is a synchronous call to the
+  # probe process, which raises on timeout (5 sec, hard coded in
+  # :exometer_proc.call/2) or if the process dies during the call.
+  @spec get_value(:exometer.name()) :: {:ok, term} | error
+  defp get_value(exometer_name) do
+    :exometer.get_value(exometer_name)
+  catch
+    kind, reason -> {:error, {kind, reason}}
+  end
+
+  @spec format_data_points(name, labels, atom, term, map) :: iolist
+  defp format_data_points(name, labels, :prometheus_histogram, data_points, prometheus_options) do
+    # [{sum: 0.0}, {:count, 0.0}, {50, "50}, {75, "75"}, {90, "90"}, {95, "95"}, {inf, "+Inf"}]
     # Logger.debug("data_points: #{inspect data_points}")
 
     [
@@ -72,10 +110,9 @@ defmodule PrometheusExometer.FormatText do
     ]
   end
 
-  defp format_data(name, labels, exometer_name, :histogram, prometheus_options) do
+  defp format_data_points(name, labels, :histogram, data_points, prometheus_options) do
     # [{:n, 0.0}, {:mean, 0.0}, {:min, 0.0}, {:max, 0.0}, {:median, 0.0},
     # {50, 0.0}, {75, 0.0}, {90, 0.0}, {95, 0.0}, {99, 0.0}, {999, 0.0}]}
-    {:ok, data_points} = :exometer.get_value(exometer_name)
     # Logger.debug("data_points: #{inspect data_points}")
     n = data_points[:n]
 
@@ -104,41 +141,31 @@ defmodule PrometheusExometer.FormatText do
     ]
   end
 
-  defp format_data(name, labels, exometer_name, exometer_type, prometheus_options)
+  defp format_data_points(name, labels, exometer_type, data_points, prometheus_options)
        when exometer_type in [:counter, :prometheus_counter] do
     # [{:value, 0}, {:ms_since_reset, 15615}]
-    {:ok, data_points} = :exometer.get_value(exometer_name)
-
     [
       format_data(name, labels, convert_unit(prometheus_options, data_points[:value]))
     ]
   end
 
-  defp format_data(name, labels, exometer_name, exometer_type, prometheus_options)
+  defp format_data_points(name, labels, exometer_type, data_points, prometheus_options)
        when exometer_type in [:gauge, :prometheus_gauge] do
     # [value: 0, ms_since_reset: 15615]
-    {:ok, data_points} = :exometer.get_value(exometer_name)
 
     [
       format_data(name, labels, convert_unit(prometheus_options, data_points[:value]))
     ]
   end
 
-  defp format_data(name, labels, exometer_name, :meter, prometheus_options) do
+  defp format_data_points(name, labels, :meter, data_points, prometheus_options) do
     # [count: 0, one: 0, five: 0, fifteen: 0, day: 0, mean: 0,
     # acceleration: [one_to_five: 0.0, five_to_fifteen: 0.0, one_to_fifteen: 0.0]]
-    {:ok, data_points} = :exometer.get_value(exometer_name)
-
     [
       # TODO: make sure this is the right value to read; are other values interesting
       # should we use data format https://github.com/boundary/folsom
       format_data(name, labels, convert_unit(prometheus_options, data_points[:one]))
     ]
-  end
-
-  defp format_data(_name, _labels, _exometer_name, _exometer_type, _prometheus_options) do
-    # Logger.debug("Skipping #{inspect name} #{inspect labels} #{inspect exometer_name} #{inspect exometer_type} #{inspect prometheus_options}")
-    []
   end
 
   # These functions have tests

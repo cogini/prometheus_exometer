@@ -58,9 +58,30 @@ defmodule PrometheusExometer do
   def scrape, do: scrape(%{})
 
   defp collect_children({exometer_name, exometer_type, :enabled}, parents) do
-    info = :exometer.info(exometer_name)
-    options = info[:options]
-    prometheus_options = options[:prometheus] || %{}
+    # Read only the options. :exometer.info/1 computes every info item,
+    # including the value, which for probe entries (e.g. histograms) is a
+    # synchronous call to the probe process that can time out. The value is
+    # read later, when the metric is formatted.
+    case :exometer.info(exometer_name, :options) do
+      :undefined ->
+        # Entry was deleted after find_entries
+        parents
+
+      options ->
+        info = [name: exometer_name, type: exometer_type, options: options]
+        add_entry(info, parents)
+    end
+  end
+
+  defp collect_children({_, _, _}, acc) do
+    # Skip disabled entries
+    acc
+  end
+
+  defp add_entry(info, parents) do
+    exometer_name = info[:name]
+    exometer_type = info[:type]
+    prometheus_options = info[:options][:prometheus] || %{}
 
     case Map.fetch(prometheus_options, :parent) do
       :error ->
@@ -82,11 +103,6 @@ defmodule PrometheusExometer do
           end
         end
     end
-  end
-
-  defp collect_children({_, _, _}, acc) do
-    # Skip disabled entries
-    acc
   end
 
   @doc "Filter list of modules to ones with a `prometheus_convert_name` callback"
