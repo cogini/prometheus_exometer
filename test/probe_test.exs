@@ -97,5 +97,17 @@ defmodule PrometheusExometer.ProbeTest do
       assert data_points[:sum] == 0
       assert data_points[:count] == 0
     end
+
+    test "does not create an internal histogram" do
+      name = [:probe_test, :summary_no_internal]
+      :ok = :exometer.new(name, :prometheus_summary, [])
+      :ok = :exometer.update(name, 7000)
+
+      # probe_init and update run asynchronously in the probe process; a call waits for them
+      {:ok, data_points} = :exometer.get_value(name)
+      assert data_points[:sum] == 7000
+      assert data_points[:count] == 1
+      assert :exometer.info(name ++ [:internal]) == :undefined
+    end
   end
 end

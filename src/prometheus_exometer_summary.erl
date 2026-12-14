@@ -17,8 +17,6 @@
 -compile(inline).
 
 -record(st, {name,
-             internal_name,
-             internal_type,
              sub_type,
              reset_time,
              sum = 0,
@@ -31,8 +29,6 @@ behaviour()->
 probe_init(Name, _Type, Options) ->
     % logger:debug("Options: ~p ~p", [Name, Options]),
     St = process_options(#st{name = Name,
-                          internal_name = Name ++ [internal],
-                          internal_type = histogram,
                           sub_type = prometheus_summary
                          }, Options),
     % logger:debug("St: ~p ~p", [Name, St]),
@@ -44,8 +40,8 @@ probe_init(Name, _Type, Options) ->
     ChildOptions = proplists:delete(prometheus, ChildOptions0),
 
     % logger:debug("ChildOptions: ~p ~p", [Name, ChildOptions]),
+    % Exported values come from the sum in probe state and this counter
     InternalOptions = ChildOptions ++ [{prometheus, maps:merge(PrometheusOptions, #{internal => true})}],
-    exometer:ensure(St#st.internal_name, St#st.internal_type, InternalOptions),
     ok = exometer:ensure(Name ++ [count], counter, InternalOptions),
 
     % SubOptions = ChildOptions ++ [{prometheus, PrometheusOptions}],
@@ -71,12 +67,10 @@ probe_setopts(_Entry, _Options, _St)  ->
     ok.
 
 probe_update(Value, St) ->
-    exometer:update(St#st.internal_name, Value),
     exometer:update(St#st.name ++ [count], 1),
     {ok, St#st{sum = St#st.sum + Value}}.
 
 probe_reset(St) ->
-    exometer:reset(St#st.internal_name),
     exometer:reset(St#st.name ++ [count]),
     {ok, St#st{sum = 0, reset_time = os:timestamp()}}.
 
